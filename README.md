@@ -1,4 +1,4 @@
-﻿# Multi-Tenant B2B Order & Payment Reconciliation Portal
+# Multi-Tenant B2B Order & Payment Reconciliation Portal
 
 A full-stack MERN portal for managing customer organizations, orders, invoices, payments and reconciliation in one secure workspace. The app has a React/Vite frontend, an Express API and MongoDB persistence, with role-aware authorization for platform administrators, customer administrators and team members.
 
@@ -54,11 +54,13 @@ server/
   middleware/          Authentication and permission middleware
   models/              Mongoose schemas and indexes
   routes/              API routes
-  scripts/             Development seed script
+  scripts/             Development seed and one-time Platform Admin bootstrap scripts
   tests/               Backend unit tests
   utils/               Shared backend operations
   .env.example         Server environment template
   server.js
+render.yaml              Single-service Render Blueprint
+.node-version            Pinned Node.js runtime
 .env.example           Root copy of the server environment template
 package.json           Workspace commands
 package-lock.json
@@ -124,7 +126,7 @@ For a fresh development database only, seed the demonstration organizations and 
 npm run seed
 ```
 
-The login page provides development demo sign-in buttons when Vite is running in development mode.
+The login page provides development demo sign-in buttons only when Vite is running in development mode. The destructive demo seeder exits in production.
 
 ## Run the application
 
@@ -165,3 +167,54 @@ npm run build
 ```
 
 The current automated test suite covers business totals, reconciliation arithmetic and CSV formula escaping. It does not replace end-to-end testing of a configured MongoDB deployment.
+
+
+## Production deployment: Render + MongoDB Atlas
+
+This repository contains a `render.yaml` Blueprint for one free Node.js Web Service. Express serves the Vite build and the `/api` routes from the same origin. React Router paths fall back to `client/dist/index.html`; unknown `/api` paths return JSON 404 responses and never receive the React page. The service binds to `0.0.0.0` using Render's `PORT`.
+
+### Render configuration
+
+The checked-in Blueprint uses:
+
+- **Root Directory:** repository root (`.`)
+- **Runtime:** Node.js `22.22.0` (`.node-version`)
+- **Plan:** Free Web Service
+- **Build Command:** `npm ci && npm run build`
+- **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
+
+`render.yaml` sets `NODE_ENV=production`, `COOKIE_SECURE=true`, and `WHATSAPP_MODE=simulator`, generates a strong `JWT_SECRET`, and prompts for `MONGODB_URI`. The Render service's `RENDER_EXTERNAL_URL` is used as the allowed origin; no hard-coded Render hostname is required. `PORT` is injected by Render.
+
+### Atlas setup
+
+1. Create a MongoDB Atlas cluster and a database user with a unique strong password. URL-encode reserved characters in the connection string.
+2. Copy the Atlas connection string into the Render `MONGODB_URI` environment variable. Use the intended application database name in the URI. Do not put this URI in the repository.
+3. In Render, open the created service and use **Connect > Outbound** to get its outbound IP CIDR ranges. Add those ranges in Atlas **Network Access**. Render's standard outbound ranges are shared and may rotate; avoid `0.0.0.0/0` when you can allowlist the service ranges. For a one-time local admin bootstrap, temporarily allowlist the local machine's IP, then remove it.
+4. Keep `WHATSAPP_MODE=simulator` for the demonstration deployment. Cloud delivery would require private Meta API credentials and is not needed for this setup.
+
+Atlas requires clients to be on its project IP access list. See [Atlas IP access list documentation](https://www.mongodb.com/docs/atlas/security/ip-access-list/) and [Render outbound IP documentation](https://render.com/docs/outbound-ip-addresses).
+
+### Create the first Platform Admin
+
+There is no public unauthenticated admin-creation endpoint. Create the first admin once from a trusted local terminal, connected to the new Atlas database, before inviting users. The command refuses to run if a Platform Admin already exists and never prints the password.
+
+Set these temporary environment variables in the terminal (not in chat or source control), then run `npm run create:platform-admin`:
+
+- `MONGODB_URI`: the Atlas URI for the deployment database
+- `BOOTSTRAP_ADMIN_EMAIL`
+- `BOOTSTRAP_ADMIN_NAME`
+- `BOOTSTRAP_ADMIN_PASSWORD`: at least 14 characters
+
+Remove the `BOOTSTRAP_ADMIN_*` variables after the command succeeds. The bootstrap script only inserts the first Platform Admin; it does not delete or reset any database records. Do not run `npm run seed` against Atlas: the seed script deletes and recreates the application collections and exits when `NODE_ENV=production`.
+
+### Deploy from GitHub
+
+1. Push the repository's `main` branch to GitHub (already configured for this project).
+2. In Render, choose **New > Blueprint**, connect `dev-chocha/b2b-reconciliation-portal`, select `main`, and apply the repository's `render.yaml`.
+3. Enter `MONGODB_URI` when prompted and deploy. The Blueprint generates `JWT_SECRET` and configures secure cookies and the health check.
+4. Run the one-time Platform Admin bootstrap above, then open the service's generated `onrender.com` URL and sign in.
+
+Render Free Web Services spin down after 15 minutes idle and can take about a minute to start again. Their local filesystem is ephemeral, so application records and user uploads must not be stored there. This app does not currently implement file uploads; business records are stored in MongoDB Atlas. Free services also do not provide dashboard shell/SSH access, which is why the bootstrap command is run from a trusted local machine. Review [Render Free instance limitations](https://render.com/docs/free) before using this demonstration deployment for real business data.
+
+The Express app sets HTTP-only, `SameSite=Lax` session cookies. `COOKIE_SECURE=true` marks them Secure for Render's HTTPS origin. Production startup rejects a missing/short placeholder JWT secret, missing MongoDB URI, or missing frontend build. It does not create demo users or seed records.

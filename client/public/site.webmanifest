@@ -1,0 +1,10 @@
+{
+  "name": "Multi-Tenant B2B Order & Payment Reconciliation Portal",
+  "short_name": "B2B Portal",
+  "description": "Manage orders, invoices, payments and reconciliation in one secure platform.",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#0f172a",
+  "icons": [{ "src": "/portal.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

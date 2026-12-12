@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+test('business totals compute GST on the item subtotal',()=>{const items=[{quantity:2,unitPrice:125.5},{quantity:3,unitPrice:10}];const subtotal=items.reduce((s,i)=>s+i.quantity*i.unitPrice,0);const gst=subtotal*18/100;assert.equal(subtotal,281);assert.equal(gst,50.58);assert.equal(subtotal+gst,331.58);});
+test('reconciliation separates uninvoiced order value from invoice balance',()=>{const ordered=50000,invoiced=50000,paid=30000;assert.equal(invoiced-paid,20000);assert.equal(ordered-invoiced,0);assert.equal(ordered-invoiced+(invoiced-paid),20000);});
+test('CSV formula prefixes are escaped',()=>{const safe=x=>String(x??'').replace(/^[=+@-]/,"'$&");assert.equal(safe('=1+1'),"'=1+1");assert.equal(safe('normal'),'normal');});

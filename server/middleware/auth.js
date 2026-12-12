@@ -1,0 +1,4 @@
+import jwt from 'jsonwebtoken';
+import { User } from '../models/index.js';
+export async function auth(req,res,next){try{const token=req.cookies?.session||req.get('authorization')?.replace(/^Bearer /,'');if(!token)return res.status(401).json({error:'Please sign in.'});const payload=jwt.verify(token,process.env.JWT_SECRET);const user=await User.findById(payload.sub).populate('organizationId');if(!user||!user.active||user.organizationId?.status==='Inactive')return res.status(401).json({error:'Your account is inactive.'});req.user=user;next();}catch{return res.status(401).json({error:'Session expired. Please sign in again.'});}}
+export function allow(...permissions){return (req,res,next)=>{if(req.user.role==='platform_admin'||req.user.role==='customer_admin'||permissions.some(permission=>req.user.permissions.includes(permission))){next();}else res.status(403).json({error:'You do not have permission for this action.'});};}

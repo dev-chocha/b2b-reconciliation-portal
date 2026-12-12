@@ -1,0 +1,38 @@
+﻿# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build and test output
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+**/coverage/
+.vite/
+**/.vite/
+
+# Logs and local files
+*.log
+.DS_Store
+.vscode/
+.idea/
+uploads/
+**/uploads/
+
+# Private keys and certificates
+*.pem
+*.key
+
+# Local assistant/cloud configuration
+.codex/
+.agents/
+.aws/

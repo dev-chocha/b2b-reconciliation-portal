@@ -8,9 +8,12 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api } from './routes/api.js';
-import { getMongoUri, loadServerEnv, safeMongoError } from './utils/mongoConfig.js';
+import { getMongoUri, loadServerEnv, mongoUriDiagnostics, safeMongoError } from './utils/mongoConfig.js';
 
 loadServerEnv();
+if (process.env.NODE_ENV !== 'test') {
+  console.info('MongoDB URI checks (boolean only):', JSON.stringify(mongoUriDiagnostics(process.env.MONGODB_URI)));
+}
 const app = express();
 const production = process.env.NODE_ENV === 'production';
 const serverDir = dirname(fileURLToPath(import.meta.url));

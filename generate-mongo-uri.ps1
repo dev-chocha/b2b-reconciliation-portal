@@ -33,6 +33,9 @@ try {
     $encodedUser = [uri]::EscapeDataString($user)
     $encodedPassword = [uri]::EscapeDataString($passwordPlain)
     $uri = 'mongodb+srv://' + $encodedUser + ':' + $encodedPassword + '@cluster0.pg4llo8.mongodb.net/b2bportal?authSource=admin'
+    if ($uri.Contains("`r") -or $uri.Contains("`n")) {
+        throw 'Generated MongoDB URI unexpectedly contains a line break.'
+    }
 
     Set-Clipboard -Value $uri -ErrorAction Stop
     Write-Host 'Connection string copied successfully!'
@@ -40,7 +43,6 @@ try {
 catch {
     # Do not print exception details: clipboard and credential errors can include sensitive context.
     Write-Host 'Could not generate or copy the MongoDB connection string. Check the input and clipboard access, then try again.'
-    exit 1
 }
 finally {
     if ($securePassword) { $securePassword.Dispose() }

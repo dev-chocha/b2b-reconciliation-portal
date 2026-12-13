@@ -40,6 +40,22 @@ export function getMongoUri(env = process.env) {
     throw invalidUri('expected a valid mongodb:// or mongodb+srv:// URI');
   }
   if (!parsed.hostname) throw invalidUri('the URI must include a hostname');
+  let username;
+  let password;
+  try {
+    username = decodeURIComponent(parsed.username);
+    password = decodeURIComponent(parsed.password);
+  } catch {
+    throw invalidUri('username and password must use valid percent encoding');
+  }
+  if (Boolean(username) !== Boolean(password)) {
+    throw invalidUri('provide both a username and password, or omit both credentials');
+  }
+  const placeholder = value => /^(?:db[_ -]?(?:username|password)|your[_ -]?(?:username|password)|(?:username|password)[_ -]?here|replace[_ -]?me)$/i.test(value);
+  if (placeholder(username) || placeholder(password)) {
+    throw invalidUri('replace unfilled username or password placeholders');
+  }
+  if (parsed.hash) throw invalidUri('reserved characters in credentials must be percent-encoded');
   if (parsed.protocol === 'mongodb+srv:') {
     const labels = parsed.hostname.split('.');
     if (parsed.port || labels.length < 2 || isIP(parsed.hostname) || labels.some(label =>

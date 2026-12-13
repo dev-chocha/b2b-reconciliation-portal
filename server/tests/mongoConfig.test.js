@@ -7,6 +7,13 @@ test('uses the configured Atlas URI unchanged', () => {
   assert.equal(getMongoUri({ MONGODB_URI: uri }), uri);
 });
 
+test('accepts percent-encoded synthetic Atlas credentials unchanged', () => {
+  const username = encodeURIComponent('synthetic atlas user');
+  const password = encodeURIComponent('test:p@ss word');
+  const uri = ['mongodb+srv://', username, ':', password, '@cluster.example.mongodb.net/portal?authSource=admin'].join('');
+  assert.equal(getMongoUri({ MONGODB_URI: uri }), uri);
+});
+
 test('accepts a local MongoDB URI for development', () => {
   const uri = 'mongodb://127.0.0.1:27017/fuelon_reconciliation';
   assert.equal(getMongoUri({ MONGODB_URI: uri }), uri);
@@ -19,6 +26,12 @@ test('rejects malformed SRV hosts without including the configured URI', () => {
     assert.doesNotMatch(error.message, /synthetic-host|12>/);
     return true;
   });
+});
+
+test('rejects empty or placeholder credentials', () => {
+  assert.throws(() => getMongoUri({ MONGODB_URI: 'mongodb+srv://synthetic-user@cluster.example.mongodb.net/portal' }), /both a username and password/);
+  const placeholderUser = ['mongodb+srv://', 'db_username', ':', 'sample-pass', '@cluster.example.mongodb.net/portal'].join('');
+  assert.throws(() => getMongoUri({ MONGODB_URI: placeholderUser }), /unfilled username or password placeholders/);
 });
 
 test('reports conflicting legacy MongoDB variable names without their values', () => {

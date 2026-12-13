@@ -94,14 +94,14 @@ On macOS/Linux:
 cp server/.env.example server/.env
 ```
 
-Edit `server/.env` and set a unique, long `JWT_SECRET` and the correct `MONGODB_URI`. The checked-in example contains placeholders only.
+Edit `server/.env` and set a unique, long `JWT_SECRET` and the correct `MONGODB_URI`. The backend loads this file by its server-relative path, so behavior does not depend on the shell working directory. Environment variables already injected by Render take precedence over `.env` values. The checked-in example contains placeholders only.
 
 | Variable | Purpose |
 |---|---|
 | `NODE_ENV` | Runtime mode (`development` locally) |
 | `PORT` | API port (default `4000`) |
 | `CLIENT_URL` | Allowed frontend origin (default `http://localhost:5173`) |
-| `MONGODB_URI` | MongoDB connection string |
+| `MONGODB_URI` | The sole MongoDB connection setting; use the Atlas connection URI in Render |
 | `JWT_SECRET` | Private signing secret; replace the placeholder with a strong random value |
 | `COOKIE_SECURE` | Set `false` for local HTTP; set `true` behind HTTPS in production |
 | `WHATSAPP_MODE` | `simulator` or `cloud` |
@@ -119,6 +119,8 @@ MONGODB_URI=mongodb://127.0.0.1:27017/fuelon_reconciliation
 ```
 
 Use an appropriately secured MongoDB URI for hosted environments. The app connects when the API starts. **The development seed command deletes and recreates the portal collections in the selected database. Do not run it against a database whose data must be retained.**
+
+Render must define `MONGODB_URI`. `MONGO_URI` and `DATABASE_URL` are not used; if either is also set, startup stops with a safe message naming the conflicting variable but never prints its value. The configured URI is validated and passed directly to Mongoose without string construction. Malformed SRV hostnames such as copied `<...>` placeholders are rejected before connecting, and MongoDB connection errors are logged without the URI, password, or raw driver message.
 
 For a fresh development database only, seed the demonstration organizations and accounts with:
 

@@ -1,10 +1,11 @@
-import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/index.js';
+import { getMongoUri, loadServerEnv, safeMongoError } from '../utils/mongoConfig.js';
 
-const { MONGODB_URI, BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_NAME, BOOTSTRAP_ADMIN_PASSWORD } = process.env;
-if (!MONGODB_URI) throw new Error('Set MONGODB_URI to the intended database before creating the first Platform Admin.');
+loadServerEnv();
+const MONGODB_URI = getMongoUri();
+const { BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_NAME, BOOTSTRAP_ADMIN_PASSWORD } = process.env;
 if (!BOOTSTRAP_ADMIN_EMAIL || !BOOTSTRAP_ADMIN_NAME || !BOOTSTRAP_ADMIN_PASSWORD) {
   throw new Error('Set BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_NAME and BOOTSTRAP_ADMIN_PASSWORD for this one-time command.');
 }
@@ -26,6 +27,11 @@ try {
     active: true
   });
   console.log(`Initial Platform Admin created for ${user.email}. Remove bootstrap environment variables now.`);
+} catch (error) {
+  const mongoError = error.name?.startsWith('Mongo') || error.code || error.cause?.code;
+  const safeConfigError = error.message?.startsWith('Invalid MONGODB_URI:') || error.message?.startsWith('Unsupported MongoDB environment');
+  console.error(safeConfigError || !mongoError ? error.message : safeMongoError(error));
+  process.exitCode = 1;
 } finally {
   await mongoose.disconnect();
 }

@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -9,19 +8,21 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api } from './routes/api.js';
+import { getMongoUri, loadServerEnv, safeMongoError } from './utils/mongoConfig.js';
 
+loadServerEnv();
 const app = express();
 const production = process.env.NODE_ENV === 'production';
 const serverDir = dirname(fileURLToPath(import.meta.url));
 const clientDist = resolve(serverDir, '../client/dist');
 const clientIndex = resolve(clientDist, 'index.html');
+const mongoUri = process.env.NODE_ENV === 'test' ? null : getMongoUri();
 
 if (process.env.NODE_ENV !== 'test') {
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET must be configured before starting the API.');
   if (production && (process.env.JWT_SECRET.length < 32 || /replace|change.?me|example/i.test(process.env.JWT_SECRET))) {
     throw new Error('Production JWT_SECRET must be a unique random value of at least 32 characters.');
   }
-  if (production && !process.env.MONGODB_URI) throw new Error('MONGODB_URI must be configured in production.');
   if (production && !existsSync(clientIndex)) throw new Error('Production client build is missing. Run npm run build before starting.');
 }
 
@@ -65,11 +66,10 @@ app.use((error, req, res, next) => {
 
 const port = Number(process.env.PORT) || 4000;
 if (process.env.NODE_ENV !== 'test') {
-  const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/fuelon_reconciliation';
   mongoose.connect(mongoUri)
     .then(() => app.listen(port, '0.0.0.0', () => console.log(`Portal listening on 0.0.0.0:${port}`)))
     .catch(error => {
-      console.error('MongoDB connection failed:', error.message);
+      console.error(safeMongoError(error));
       process.exit(1);
     });
 }

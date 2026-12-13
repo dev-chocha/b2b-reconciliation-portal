@@ -12,7 +12,8 @@
     "start": "npm run start --workspace server",
     "test": "npm test --workspace server",
     "build": "npm run build --workspace client",
-    "create:platform-admin": "npm run create:platform-admin --workspace server"
+    "create:platform-admin": "npm run create:platform-admin --workspace server",
+    "create-admin": "npm run create-admin --workspace server"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

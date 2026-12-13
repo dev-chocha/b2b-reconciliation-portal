@@ -7,7 +7,8 @@
     "start": "node server.js",
     "seed": "node scripts/seed.js",
     "test": "node --test",
-    "create:platform-admin": "node scripts/createPlatformAdmin.js"
+    "create:platform-admin": "node scripts/createPlatformAdmin.js",
+    "create-admin": "node scripts/createAdminInteractive.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

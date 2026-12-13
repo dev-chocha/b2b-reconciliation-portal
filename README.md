@@ -199,16 +199,15 @@ Atlas requires clients to be on its project IP access list. See [Atlas IP access
 
 ### Create the first Platform Admin
 
-There is no public unauthenticated admin-creation endpoint. Create the first admin once from a trusted local terminal, connected to the new Atlas database, before inviting users. The command refuses to run if a Platform Admin already exists and never prints the password.
+There is no public unauthenticated admin-creation endpoint. From a trusted interactive PowerShell terminal, set `MONGODB_URI` to the Atlas URI for the `b2bportal` database and run `npm run create-admin`. The command verifies the selected database, checks whether a Platform Admin already exists before prompting, asks for the name and email, and reads the password and confirmation without echoing them. It hashes the password and inserts one Platform Admin only when none exists. It does not delete or reset records. Do not run `npm run seed` against Atlas: the seed script deletes and recreates application collections.
 
-Set these temporary environment variables in the terminal (not in chat or source control), then run `npm run create:platform-admin`:
+If `generate-mongo-uri.ps1` copied your Atlas URI to the clipboard, you can set the variable without printing the URI, run the command, then clear it from the current PowerShell session:
 
-- `MONGODB_URI`: the Atlas URI for the deployment database
-- `BOOTSTRAP_ADMIN_EMAIL`
-- `BOOTSTRAP_ADMIN_NAME`
-- `BOOTSTRAP_ADMIN_PASSWORD`: at least 14 characters
-
-Remove the `BOOTSTRAP_ADMIN_*` variables after the command succeeds. The bootstrap script only inserts the first Platform Admin; it does not delete or reset any database records. Do not run `npm run seed` against Atlas: the seed script deletes and recreates the application collections and exits when `NODE_ENV=production`.
+```powershell
+$env:MONGODB_URI = Get-Clipboard
+npm run create-admin
+Remove-Item Env:MONGODB_URI
+```
 
 ### Deploy from GitHub
 
